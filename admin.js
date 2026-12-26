@@ -1,3 +1,4 @@
+const isDashboardPage = window.location.pathname.endsWith("/dashboard.html");
 const PROJECT_REF = "shmkyntgdavbphqtidhi";
 const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
 const SUPABASE_KEY = "sb_publishable_5Unh4HdeyYaiRH48kcikyw_2qgui2MZ";
@@ -27,9 +28,11 @@ function setStatus(element, message, isError = false) {
 
 function showDashboard(user) {
   const allowed = user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-  loginPanel.classList.toggle("hidden", Boolean(allowed));
-  dashboard.classList.toggle("hidden", !allowed);
-  signOutButton.classList.toggle("hidden", !allowed);
+  if (allowed && !isDashboardPage) { window.location.replace("dashboard.html"); return true; }
+  if (!allowed && isDashboardPage) { window.location.replace("admin.html"); return false; }
+  if (loginPanel) loginPanel.classList.toggle("hidden", Boolean(allowed));
+  if (dashboard) dashboard.classList.toggle("hidden", !allowed);
+  if (signOutButton) signOutButton.classList.toggle("hidden", !allowed);
   if (allowed) loadMedia();
   return allowed;
 }
@@ -61,7 +64,7 @@ if (supabase) supabase.auth.onAuthStateChange((_event, session) => {
   }, 0);
 });
 
-document.getElementById("loginForm").addEventListener("submit", async (event) => {
+document.getElementById("loginForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = document.getElementById("loginButton");
   const username = document.getElementById("username").value.trim().toLowerCase();
@@ -96,7 +99,7 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
   }
 });
 
-document.getElementById("passwordForm").addEventListener("submit", async (event) => {
+document.getElementById("passwordForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = document.getElementById("savePasswordButton");
   const password = document.getElementById("newPassword").value;
@@ -158,7 +161,7 @@ function uploadTus(file, path, session) {
   });
 }
 
-document.getElementById("uploadForm").addEventListener("submit", async (event) => {
+document.getElementById("uploadForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const files = [...document.getElementById("files").files];
   if (!files.length) return;
@@ -273,10 +276,10 @@ async function loadMedia() {
   }
 }
 
-document.getElementById("refreshButton").addEventListener("click", loadMedia);
-signOutButton.addEventListener("click", async () => {
+document.getElementById("refreshButton")?.addEventListener("click", loadMedia);
+signOutButton?.addEventListener("click", async () => {
   await supabase.auth.signOut();
-  showDashboard(null);
+  window.location.replace("admin.html");
 });
 if (supabase) checkSession();
 else {
