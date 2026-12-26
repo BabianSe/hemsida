@@ -1,3 +1,4 @@
+(() => {
 const isDashboardPage = window.location.pathname.endsWith("/dashboard.html");
 const PROJECT_REF = "shmkyntgdavbphqtidhi";
 const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
@@ -286,3 +287,5 @@ else {
   showDashboard(null);
   setStatus(loginStatus, "Tekniskt fel: " + (supabaseInitError?.message || "Supabase kunde inte startas."), true);
 }
+
+})();
