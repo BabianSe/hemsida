@@ -71,18 +71,6 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
   }
 });
 
-document.getElementById("setupForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const button = document.getElementById("setupButton");
-  button.disabled = true;
-  setStatus(loginStatus, "Skickar en engångslänk för att aktivera lösenord …");
-  const { error } = await supabase.auth.signInWithOtp({ email: ADMIN_EMAIL });
-  button.disabled = false;
-  setStatus(loginStatus, error
-    ? `Kunde inte skicka länken: ${error.message}`
-    : "Länken är skickad. Öppna mejlet, logga in och skapa sedan ditt lösenord i adminpanelen.");
-});
-
 document.getElementById("passwordForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = document.getElementById("savePasswordButton");
