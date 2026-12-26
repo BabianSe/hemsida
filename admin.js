@@ -76,10 +76,7 @@ document.getElementById("setupForm").addEventListener("submit", async (event) =>
   const button = document.getElementById("setupButton");
   button.disabled = true;
   setStatus(loginStatus, "Skickar en engångslänk för att aktivera lösenord …");
-  const { error } = await supabase.auth.signInWithOtp({
-    email: ADMIN_EMAIL,
-    options: { emailRedirectTo: `${window.location.origin}/admin.html` }
-  });
+  const { error } = await supabase.auth.signInWithOtp({ email: ADMIN_EMAIL });
   button.disabled = false;
   setStatus(loginStatus, error
     ? `Kunde inte skicka länken: ${error.message}`
