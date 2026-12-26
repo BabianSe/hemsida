@@ -1,0 +1,207 @@
+const PROJECT_REF = "shmkyntgdavbphqtidhi";
+const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
+const SUPABASE_KEY = "sb_publishable_5Unh4HdeyYaiRH48kcikyw_2qgui2MZ";
+const BUCKET = "Noel";
+const FOLDER = "gallery";
+const ADMIN_EMAIL = "Noel.thogersen@gmail.com";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const loginPanel = document.getElementById("loginPanel");
+const dashboard = document.getElementById("dashboard");
+const signOutButton = document.getElementById("signOut");
+const loginStatus = document.getElementById("loginStatus");
+const uploadStatus = document.getElementById("uploadStatus");
+const listStatus = document.getElementById("listStatus");
+const mediaList = document.getElementById("mediaList");
+
+function setStatus(element, message, isError = false) {
+  element.textContent = message;
+  element.style.color = isError ? "#f0a3a3" : "#b9c9b9";
+}
+
+function showDashboard(user) {
+  const allowed = user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  loginPanel.classList.toggle("hidden", Boolean(allowed));
+  dashboard.classList.toggle("hidden", !allowed);
+  signOutButton.classList.toggle("hidden", !allowed);
+  if (allowed) loadMedia();
+  return allowed;
+}
+
+async function checkSession() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user && !showDashboard(session.user)) {
+    await supabase.auth.signOut();
+    setStatus(loginStatus, "Det här kontot har inte behörighet.", true);
+  } else if (!session) {
+    showDashboard(null);
+  }
+}
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  setTimeout(() => {
+    if (session?.user && !showDashboard(session.user)) {
+      supabase.auth.signOut();
+      setStatus(loginStatus, "Det här kontot har inte behörighet.", true);
+    } else if (!session) {
+      showDashboard(null);
+    }
+  }, 0);
+});
+
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("loginButton");
+  const email = document.getElementById("email").value.trim();
+  if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    setStatus(loginStatus, "Endast den förinställda administratörsadressen kan logga in.", true);
+    return;
+  }
+  button.disabled = true;
+  setStatus(loginStatus, "Skickar inloggningslänk …");
+  const { error } = await supabase.auth.signInWithOtp({ email });
+  button.disabled = false;
+  setStatus(loginStatus, error
+    ? `Kunde inte skicka länken: ${error.message}`
+    : "Inloggningslänken är skickad. Öppna mejlet och klicka på länken. Gå sedan tillbaka till /admin.html om du hamnar på startsidan.");
+});
+
+function slugify(value) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "media";
+}
+
+function uploadTus(file, path, session) {
+  return new Promise((resolve, reject) => {
+    if (!window.tus?.Upload) return reject(new Error("Uppladdningsbiblioteket kunde inte laddas."));
+    const upload = new window.tus.Upload(file, {
+      endpoint: `https://${PROJECT_REF}.storage.supabase.co/storage/v1/upload/resumable`,
+      retryDelays: [0, 3000, 5000, 10000, 20000],
+      headers: {
+        authorization: `Bearer ${session.access_token}`,
+        apikey: SUPABASE_KEY
+      },
+      uploadDataDuringCreation: true,
+      removeFingerprintOnSuccess: true,
+      chunkSize: 6 * 1024 * 1024,
+      metadata: {
+        bucketName: BUCKET,
+        objectName: path,
+        contentType: file.type || "application/octet-stream",
+        cacheControl: "3600"
+      },
+      onError: reject,
+      onProgress(bytesUploaded, bytesTotal) {
+        const percent = Math.round(bytesUploaded / bytesTotal * 100);
+        setStatus(uploadStatus, `Laddar upp ${file.name}: ${percent}%`);
+      },
+      onSuccess: resolve
+    });
+    upload.findPreviousUploads().then((previous) => {
+      if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+      upload.start();
+    }).catch(reject);
+  });
+}
+
+document.getElementById("uploadForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const files = [...document.getElementById("files").files];
+  if (!files.length) return;
+  const button = document.getElementById("uploadButton");
+  button.disabled = true;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    button.disabled = false;
+    setStatus(uploadStatus, "Sessionen har gått ut. Logga in igen.", true);
+    return;
+  }
+
+  const category = document.getElementById("category").value;
+  const titleInput = document.getElementById("title").value.trim();
+  try {
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+        throw new Error(`${file.name} är inte en bild eller video.`);
+      }
+      const baseName = file.name.replace(/\.[^.]+$/, "");
+      const title = titleInput || baseName;
+      const extension = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "bin";
+      const path = `${FOLDER}/${category}--${slugify(title)}--${Date.now()}-${index}.${extension}`;
+      await uploadTus(file, path, session);
+    }
+    document.getElementById("uploadForm").reset();
+    setStatus(uploadStatus, `Klart! ${files.length} fil(er) har laddats upp.`);
+    await loadMedia();
+  } catch (error) {
+    setStatus(uploadStatus, `Uppladdningen misslyckades: ${error.message}`, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function loadMedia() {
+  setStatus(listStatus, "Hämtar material …");
+  mediaList.replaceChildren();
+  const { data: files, error } = await supabase.storage.from(BUCKET).list(FOLDER, {
+    limit: 200,
+    sortBy: { column: "created_at", order: "desc" }
+  });
+  if (error) {
+    setStatus(listStatus, `Kunde inte läsa lagringen: ${error.message}`, true);
+    return;
+  }
+  const visible = (files || []).filter((file) => file.name && file.id);
+  if (!visible.length) {
+    setStatus(listStatus, "Inget material uppladdat ännu.");
+    return;
+  }
+  setStatus(listStatus, `${visible.length} fil(er) i galleriet.`);
+  for (const file of visible) {
+    const path = `${FOLDER}/${file.name}`;
+    const { data: signed, error: signedError } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+    if (signedError) continue;
+    const card = document.createElement("article");
+    card.className = "item";
+    const mime = file.metadata?.mimetype || "";
+    const preview = mime.startsWith("video/") ? document.createElement("video") : document.createElement("img");
+    preview.src = signed.signedUrl;
+    if (preview.tagName === "VIDEO") {
+      preview.controls = true;
+      preview.preload = "metadata";
+    } else {
+      preview.alt = file.name;
+      preview.loading = "lazy";
+    }
+    const info = document.createElement("div");
+    info.className = "item-info";
+    const name = document.createElement("strong");
+    name.textContent = file.name;
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.type = "button";
+    remove.textContent = "Ta bort";
+    remove.addEventListener("click", async () => {
+      if (!confirm(`Vill du ta bort ${file.name} permanent?`)) return;
+      remove.disabled = true;
+      const { error: removeError } = await supabase.storage.from(BUCKET).remove([path]);
+      if (removeError) {
+        setStatus(listStatus, `Kunde inte ta bort filen: ${removeError.message}`, true);
+        remove.disabled = false;
+      } else {
+        await loadMedia();
+      }
+    });
+    info.append(name, remove);
+    card.append(preview, info);
+    mediaList.append(card);
+  }
+}
+
+document.getElementById("refreshButton").addEventListener("click", loadMedia);
+signOutButton.addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  showDashboard(null);
+});
+checkSession();
