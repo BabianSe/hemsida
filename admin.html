@@ -44,16 +44,34 @@
 
       <section id="loginPanel" class="panel">
         <h2>Logga in</h2>
-        <p class="small">En säker inloggningslänk skickas till din e-postadress.</p>
+        <p class="small">Använd ditt användarnamn och lösenord för att komma åt administrationen.</p>
         <form id="loginForm">
-          <label for="email">E-postadress</label>
-          <input id="email" type="email" value="Noel.thogersen@gmail.com" autocomplete="email" required>
-          <div class="row" style="margin-top:18px"><button id="loginButton" type="submit">Skicka inloggningslänk</button></div>
+          <label for="username">Användarnamn</label>
+          <input id="username" type="text" value="Noel" autocomplete="username" required>
+          <label for="password">Lösenord</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <div class="row" style="margin-top:18px"><button id="loginButton" type="submit">Logga in</button></div>
+        </form>
+        <p class="small" style="margin-top:20px">Första gången? Aktivera lösenordet via din registrerade e-postadress.</p>
+        <form id="setupForm">
+          <button id="setupButton" class="secondary" type="submit">Aktivera / återställ lösenord</button>
         </form>
         <p id="loginStatus" class="status" role="status"></p>
       </section>
 
       <div id="dashboard" class="hidden">
+        <section class="panel">
+          <h2>Ställ in eller byt lösenord</h2>
+          <p class="small">Använd detta efter engångslänken första gången, eller när du vill byta lösenord.</p>
+          <form id="passwordForm">
+            <label for="newPassword">Nytt lösenord (minst 8 tecken)</label>
+            <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <label for="confirmPassword">Bekräfta lösenord</label>
+            <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <div class="row" style="margin-top:18px"><button id="savePasswordButton" type="submit">Spara lösenord</button></div>
+          </form>
+          <p id="passwordStatus" class="status" role="status"></p>
+        </section>
         <section class="panel">
           <h2>Ladda upp media</h2>
           <form id="uploadForm">
