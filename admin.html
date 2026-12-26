@@ -50,9 +50,9 @@
           <input id="username" type="text" placeholder="Användarnamn" autocomplete="username" required>
           <label for="password">Lösenord</label>
           <input id="password" type="password" autocomplete="current-password" required>
-          <div class="row" style="margin-top:18px"><button id="loginButton" type="submit">Logga in</button></div>
+          <div class="row" style="margin-top:18px"><button id="loginButton" type="submit" onclick="document.getElementById('loginStatus').textContent='Knappen fungerar. Kontrollerar uppgifterna…'">Logga in</button></div>
         </form>
-        <p id="loginStatus" class="status" role="status"></p>
+        <p id="loginStatus" class="status" role="status">Laddar inloggningen…</p>
       </section>
 
       <div id="dashboard" class="hidden">
