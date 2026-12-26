@@ -66,7 +66,7 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
   const button = document.getElementById("loginButton");
   const username = document.getElementById("username").value.trim().toLowerCase();
   const password = document.getElementById("password").value;
-  if (username !== "noel") { setStatus(loginStatus, "Fel lösenord eller användarnamn.", true); return; }
+  if (username !== "noel" && username !== ADMIN_EMAIL.toLowerCase()) { setStatus(loginStatus, "Fel lösenord eller användarnamn.", true); return; }
   button.disabled = true;
   setStatus(loginStatus, "Loggar in…");
   if (!supabase) {
