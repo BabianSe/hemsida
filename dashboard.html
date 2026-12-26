@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b0d">
+  <title>Administration · Noel Aerial Photography</title>
+  <style>
+    :root{color-scheme:dark;font-family:Arial,sans-serif;background:#090b0d;color:#f2f0e9}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#1b2428 0,transparent 45%),#090b0d}
+    a{color:inherit}.shell{width:min(980px,calc(100% - 36px));margin:0 auto;padding:32px 0 64px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:48px}
+    .brand{font-size:14px;letter-spacing:.04em;text-decoration:none}.muted{color:#9b9b95}
+    h1{font-size:clamp(34px,6vw,58px);font-weight:400;letter-spacing:-.04em;margin:0 0 12px}
+    h2{font-size:20px;font-weight:500;margin:0 0 20px}
+    .panel{background:#121719;border:1px solid #293033;border-radius:16px;padding:24px;margin-top:24px}
+    label{display:block;font-size:13px;color:#b9b9b2;margin:16px 0 8px}
+    input,select{width:100%;padding:13px 14px;border:1px solid #3a4447;border-radius:8px;background:#0b1012;color:#f2f0e9;font:inherit}
+    button{border:0;border-radius:8px;padding:12px 18px;background:#e8e4d8;color:#101415;font-weight:700;cursor:pointer}
+    button.secondary{background:#283235;color:#f2f0e9}button.danger{background:#492b2b;color:#fff}
+    button:disabled{opacity:.5;cursor:wait}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .status{min-height:24px;margin:14px 0 0;color:#b9c9b9;font-size:14px}
+    .hidden{display:none!important}.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+    .item{border:1px solid #293033;border-radius:12px;overflow:hidden;background:#0b1012}
+    .item img,.item video{display:block;width:100%;height:150px;object-fit:cover;background:#151b1d}
+    .item-info{padding:12px}.item-info strong{display:block;overflow-wrap:anywhere;font-size:13px;margin-bottom:10px}
+    .item-info button{font-size:12px;padding:8px 11px}.small{font-size:12px;color:#9b9b95;line-height:1.6}
+    @media(max-width:600px){.panel{padding:18px}header{margin-bottom:34px}}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="index.html">← NOEL AERIAL PHOTOGRAPHY</a>
+      <button id="signOut" class="secondary hidden" type="button">Logga ut</button>
+    </header>
+    <main>
+      <p class="muted" style="letter-spacing:.16em;text-transform:uppercase;font-size:11px">Privat administration</p>
+      <h1>Hantera galleriet.</h1>
+      <p class="muted">Ladda upp och hantera bilder och videor som visas på hemsidan.</p>
+
+      <div id="dashboard">
+        <section class="panel">
+          <h2>Ställ in eller byt lösenord</h2>
+          <p class="small">Använd detta efter engångslänken första gången, eller när du vill byta lösenord.</p>
+          <form id="passwordForm">
+            <label for="newPassword">Nytt lösenord (minst 8 tecken)</label>
+            <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <label for="confirmPassword">Bekräfta lösenord</label>
+            <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <div class="row" style="margin-top:18px"><button id="savePasswordButton" type="submit">Spara lösenord</button></div>
+          </form>
+          <p id="passwordStatus" class="status" role="status"></p>
+        </section>
+        <section class="panel">
+          <h2>Ladda upp media</h2>
+          <form id="uploadForm">
+            <label for="files">Välj bilder eller videor</label>
+            <input id="files" type="file" accept="image/*,video/*" multiple required>
+            <label for="title">Titel (valfritt)</label>
+            <input id="title" type="text" maxlength="80" placeholder="Använd filnamnet om fältet lämnas tomt">
+            <label for="category">Kategori</label>
+            <select id="category">
+              <option value="coast">Kust</option>
+              <option value="landscape">Landskap</option>
+              <option value="places">Platser</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:10px"><input id="publishNow" type="checkbox" checked style="width:auto"> Visa på hemsidan direkt</label>
+            <div class="row" style="margin-top:18px"><button id="uploadButton" type="submit">Ladda upp valda filer</button></div>
+          </form>
+          <p id="uploadStatus" class="status" role="status"></p>
+          <p class="small">Större videofiler laddas upp i delar så att uppladdningen kan återupptas om anslutningen bryts.</p>
+        </section>
+
+        <section class="panel">
+          <div class="row" style="justify-content:space-between">
+            <h2 style="margin:0">Publicerat material</h2>
+            <button id="refreshButton" class="secondary" type="button">Uppdatera</button>
+          </div>
+          <p id="listStatus" class="status" role="status"></p>
+          <div id="mediaList" class="items"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
