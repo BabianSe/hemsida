@@ -10,6 +10,7 @@ const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
 const signOutButton = document.getElementById("signOut");
 const loginStatus = document.getElementById("loginStatus");
+const passwordStatus = document.getElementById("passwordStatus");
 const uploadStatus = document.getElementById("uploadStatus");
 const listStatus = document.getElementById("listStatus");
 const mediaList = document.getElementById("mediaList");
@@ -52,18 +53,61 @@ supabase.auth.onAuthStateChange((_event, session) => {
 document.getElementById("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = document.getElementById("loginButton");
-  const email = document.getElementById("email").value.trim();
-  if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-    setStatus(loginStatus, "Endast den förinställda administratörsadressen kan logga in.", true);
+  const username = document.getElementById("username").value.trim().toLowerCase();
+  const password = document.getElementById("password").value;
+  if (username !== "noel") {
+    setStatus(loginStatus, "Fel användarnamn eller lösenord.", true);
     return;
   }
   button.disabled = true;
-  setStatus(loginStatus, "Skickar inloggningslänk …");
-  const { error } = await supabase.auth.signInWithOtp({ email });
+  setStatus(loginStatus, "Loggar in …");
+  const { data, error } = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
+  button.disabled = false;
+  if (error || !data.user || data.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    await supabase.auth.signOut();
+    setStatus(loginStatus, "Fel användarnamn eller lösenord.", true);
+  } else {
+    setStatus(loginStatus, "Inloggad.");
+  }
+});
+
+document.getElementById("setupForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("setupButton");
+  button.disabled = true;
+  setStatus(loginStatus, "Skickar en engångslänk för att aktivera lösenord …");
+  const { error } = await supabase.auth.signInWithOtp({
+    email: ADMIN_EMAIL,
+    options: { emailRedirectTo: `${window.location.origin}/admin.html` }
+  });
   button.disabled = false;
   setStatus(loginStatus, error
     ? `Kunde inte skicka länken: ${error.message}`
-    : "Inloggningslänken är skickad. Öppna mejlet och klicka på länken. Gå sedan tillbaka till /admin.html om du hamnar på startsidan.");
+    : "Länken är skickad. Öppna mejlet, logga in och skapa sedan ditt lösenord i adminpanelen.");
+});
+
+document.getElementById("passwordForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("savePasswordButton");
+  const password = document.getElementById("newPassword").value;
+  const confirmPassword = document.getElementById("confirmPassword").value;
+  if (password.length < 8) {
+    setStatus(passwordStatus, "Lösenordet måste vara minst 8 tecken.", true);
+    return;
+  }
+  if (password !== confirmPassword) {
+    setStatus(passwordStatus, "Lösenorden matchar inte.", true);
+    return;
+  }
+  button.disabled = true;
+  const { error } = await supabase.auth.updateUser({ password });
+  button.disabled = false;
+  if (error) {
+    setStatus(passwordStatus, `Kunde inte spara lösenordet: ${error.message}`, true);
+  } else {
+    document.getElementById("passwordForm").reset();
+    setStatus(passwordStatus, "Lösenordet har sparats. Nästa gång loggar du in med Noel och ditt lösenord.");
+  }
 });
 
 function slugify(value) {
