@@ -4,7 +4,12 @@ const SUPABASE_KEY = "sb_publishable_5Unh4HdeyYaiRH48kcikyw_2qgui2MZ";
 const BUCKET = "Noel";
 const FOLDER = "gallery";
 const ADMIN_EMAIL = "Noel.thogersen@gmail.com";
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let supabase = null;
+let supabaseInitError = null;
+try {
+  if (!window.supabase?.createClient) throw new Error("Supabase-biblioteket kunde inte laddas. Kontrollera internetanslutningen eller ladda om sidan.");
+  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} catch (error) { supabaseInitError = error; }
 
 const loginPanel = document.getElementById("loginPanel");
 const dashboard = document.getElementById("dashboard");
@@ -30,23 +35,29 @@ function showDashboard(user) {
 }
 
 async function checkSession() {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session?.user && !showDashboard(session.user)) {
-    await supabase.auth.signOut();
-    setStatus(loginStatus, "Det här kontot har inte behörighet.", true);
-  } else if (!session) {
+  if (!supabase) {
     showDashboard(null);
+    setStatus(loginStatus, "Tekniskt fel: " + (supabaseInitError?.message || "Supabase kunde inte startas."), true);
+    return;
+  }
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user && !showDashboard(session.user)) {
+      await supabase.auth.signOut();
+      setStatus(loginStatus, "Det här kontot har inte behörighet.", true);
+    } else if (!session) showDashboard(null);
+  } catch (error) {
+    showDashboard(null);
+    setStatus(loginStatus, "Tekniskt fel vid kontroll av inloggning: " + error.message, true);
   }
 }
 
-supabase.auth.onAuthStateChange((_event, session) => {
+if (supabase) supabase.auth.onAuthStateChange((_event, session) => {
   setTimeout(() => {
     if (session?.user && !showDashboard(session.user)) {
       supabase.auth.signOut();
       setStatus(loginStatus, "Det här kontot har inte behörighet.", true);
-    } else if (!session) {
-      showDashboard(null);
-    }
+    } else if (!session) showDashboard(null);
   }, 0);
 });
 
@@ -55,19 +66,33 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
   const button = document.getElementById("loginButton");
   const username = document.getElementById("username").value.trim().toLowerCase();
   const password = document.getElementById("password").value;
-  if (username !== "noel") {
-    setStatus(loginStatus, "Fel användarnamn eller lösenord.", true);
+  if (username !== "noel") { setStatus(loginStatus, "Fel lösenord eller användarnamn.", true); return; }
+  button.disabled = true;
+  setStatus(loginStatus, "Loggar in…");
+  if (!supabase) {
+    button.disabled = false;
+    setStatus(loginStatus, "Tekniskt fel: " + (supabaseInitError?.message || "Supabase kunde inte startas."), true);
     return;
   }
-  button.disabled = true;
-  setStatus(loginStatus, "Loggar in …");
-  const { data, error } = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
-  button.disabled = false;
-  if (error || !data.user || data.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-    await supabase.auth.signOut();
-    setStatus(loginStatus, "Fel användarnamn eller lösenord.", true);
-  } else {
-    setStatus(loginStatus, "Inloggad.");
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
+    button.disabled = false;
+    if (error) {
+      const message = (error.message || "").toLowerCase();
+      const invalid = error.code === "invalid_credentials" || message.includes("invalid login credentials") || message.includes("invalid credentials");
+      setStatus(loginStatus, invalid ? "Fel lösenord eller användarnamn." : "Tekniskt fel från Supabase (" + (error.code || error.status || "okänt") + "): " + error.message, true);
+      return;
+    }
+    if (!data.user || data.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      await supabase.auth.signOut();
+      setStatus(loginStatus, "Kontot saknar behörighet till administrationen.", true);
+    } else {
+      setStatus(loginStatus, "Inloggad. Öppnar administrationen…");
+      showDashboard(data.user);
+    }
+  } catch (error) {
+    button.disabled = false;
+    setStatus(loginStatus, "Tekniskt anslutningsfel: " + (error.message || "Kunde inte nå Supabase."), true);
   }
 });
 
@@ -253,4 +278,8 @@ signOutButton.addEventListener("click", async () => {
   await supabase.auth.signOut();
   showDashboard(null);
 });
-checkSession();
+if (supabase) checkSession();
+else {
+  showDashboard(null);
+  setStatus(loginStatus, "Tekniskt fel: " + (supabaseInitError?.message || "Supabase kunde inte startas."), true);
+}
