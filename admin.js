@@ -128,7 +128,8 @@ document.getElementById("uploadForm").addEventListener("submit", async (event) =
       const baseName = file.name.replace(/\.[^.]+$/, "");
       const title = titleInput || baseName;
       const extension = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "bin";
-      const path = `${FOLDER}/${category}--${slugify(title)}--${Date.now()}-${index}.${extension}`;
+      const visibility = document.getElementById("publishNow").checked ? "published" : "draft";
+      const path = `${FOLDER}/${visibility}--${category}--${slugify(title)}--${Date.now()}-${index}.${extension}`;
       await uploadTus(file, path, session);
     }
     document.getElementById("uploadForm").reset();
@@ -178,6 +179,25 @@ async function loadMedia() {
     info.className = "item-info";
     const name = document.createElement("strong");
     name.textContent = file.name;
+    const isPublished = file.name.startsWith("published--");
+    const toggle = document.createElement("button");
+    toggle.className = "secondary";
+    toggle.type = "button";
+    toggle.textContent = isPublished ? "Avpublicera" : "Publicera";
+    toggle.style.marginRight = "8px";
+    toggle.addEventListener("click", async () => {
+      toggle.disabled = true;
+      const oldPrefix = isPublished ? "published--" : "draft--";
+      const newPrefix = isPublished ? "draft--" : "published--";
+      const newPath = `${FOLDER}/${newPrefix}${file.name.slice(oldPrefix.length)}`;
+      const { error: moveError } = await supabase.storage.from(BUCKET).move(path, newPath);
+      if (moveError) {
+        setStatus(listStatus, `Kunde inte ändra publiceringen: ${moveError.message}`, true);
+        toggle.disabled = false;
+      } else {
+        await loadMedia();
+      }
+    });
     const remove = document.createElement("button");
     remove.className = "danger";
     remove.type = "button";
@@ -193,7 +213,7 @@ async function loadMedia() {
         await loadMedia();
       }
     });
-    info.append(name, remove);
+    info.append(name, toggle, remove);
     card.append(preview, info);
     mediaList.append(card);
   }
