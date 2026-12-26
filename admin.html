@@ -55,48 +55,6 @@
         <p id="loginStatus" class="status" role="status">Laddar inloggningen…</p>
       </section>
 
-      <div id="dashboard" class="hidden">
-        <section class="panel">
-          <h2>Ställ in eller byt lösenord</h2>
-          <p class="small">Använd detta efter engångslänken första gången, eller när du vill byta lösenord.</p>
-          <form id="passwordForm">
-            <label for="newPassword">Nytt lösenord (minst 8 tecken)</label>
-            <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
-            <label for="confirmPassword">Bekräfta lösenord</label>
-            <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
-            <div class="row" style="margin-top:18px"><button id="savePasswordButton" type="submit">Spara lösenord</button></div>
-          </form>
-          <p id="passwordStatus" class="status" role="status"></p>
-        </section>
-        <section class="panel">
-          <h2>Ladda upp media</h2>
-          <form id="uploadForm">
-            <label for="files">Välj bilder eller videor</label>
-            <input id="files" type="file" accept="image/*,video/*" multiple required>
-            <label for="title">Titel (valfritt)</label>
-            <input id="title" type="text" maxlength="80" placeholder="Använd filnamnet om fältet lämnas tomt">
-            <label for="category">Kategori</label>
-            <select id="category">
-              <option value="coast">Kust</option>
-              <option value="landscape">Landskap</option>
-              <option value="places">Platser</option>
-            </select>
-            <label style="display:flex;align-items:center;gap:10px"><input id="publishNow" type="checkbox" checked style="width:auto"> Visa på hemsidan direkt</label>
-            <div class="row" style="margin-top:18px"><button id="uploadButton" type="submit">Ladda upp valda filer</button></div>
-          </form>
-          <p id="uploadStatus" class="status" role="status"></p>
-          <p class="small">Större videofiler laddas upp i delar så att uppladdningen kan återupptas om anslutningen bryts.</p>
-        </section>
-
-        <section class="panel">
-          <div class="row" style="justify-content:space-between">
-            <h2 style="margin:0">Publicerat material</h2>
-            <button id="refreshButton" class="secondary" type="button">Uppdatera</button>
-          </div>
-          <p id="listStatus" class="status" role="status"></p>
-          <div id="mediaList" class="items"></div>
-        </section>
-      </div>
     </main>
   </div>
 </body>
